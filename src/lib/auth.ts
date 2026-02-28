@@ -35,6 +35,7 @@ export async function getSession() {
         email: true,
         name: true,
         avatar: true,
+        role: true,
         xp: true,
         level: true,
       },
@@ -59,4 +60,11 @@ export async function setSession(token: string) {
 export async function clearSession() {
   const cookieStore = await cookies();
   cookieStore.delete("session");
+}
+
+/** Возвращает сессию, если пользователь — учитель */
+export async function requireTeacher() {
+  const user = await getSession();
+  if (!user || (user as { role?: string }).role !== "teacher") return null;
+  return user;
 }

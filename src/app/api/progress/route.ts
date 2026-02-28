@@ -24,8 +24,13 @@ export async function POST(req: Request) {
   });
   if (!lesson) return NextResponse.json({ error: "Lesson not found" }, { status: 404 });
 
-  const [progress] = await prisma.$transaction([
-    prisma.lessonProgress.upsert({
+  const [progress, updated, isNewCompletion] = await prisma.$transaction(async (tx) => {
+    const existing = await tx.lessonProgress.findUnique({
+      where: { userId_lessonId: { userId: user.id, lessonId } },
+    });
+    const alreadyCompleted = existing?.completed ?? false;
+
+    const prog = await tx.lessonProgress.upsert({
       where: {
         userId_lessonId: { userId: user.id, lessonId },
       },
@@ -39,23 +44,50 @@ export async function POST(req: Request) {
         completed: true,
         completedAt: new Date(),
       },
-    }),
-    prisma.user.update({
-      where: { id: user.id },
-      data: {
-        xp: { increment: lesson.xpReward },
-      },
-    }),
-  ]);
+    });
 
-  const updated = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: { xp: true, level: true },
+    if (!alreadyCompleted) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { xp: { increment: lesson.xpReward } },
+      });
+    }
+    const u = await tx.user.findUnique({
+      where: { id: user.id },
+      select: { xp: true },
+    });
+    if (!u) return [prog, { xp: 0, level: 1 }, !alreadyCompleted];
+    const newLevel = Math.min(99, Math.floor((u.xp ?? 0) / 100) + 1);
+    if (!alreadyCompleted) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { level: newLevel },
+      });
+    }
+    const badgesToGrant = await tx.badge.findMany({
+      where: { xpRequired: { lte: u.xp } },
+      select: { id: true },
+    });
+    const existingBadges = await tx.userBadge.findMany({
+      where: { userId: user.id },
+      select: { badgeId: true },
+    });
+    const existingIds = new Set(existingBadges.map((e) => e.badgeId));
+    for (const badge of badgesToGrant) {
+      if (!existingIds.has(badge.id)) {
+        await tx.userBadge.create({
+          data: { userId: user.id, badgeId: badge.id },
+        });
+        existingIds.add(badge.id);
+      }
+    }
+    return [prog, { ...u, level: newLevel }, !alreadyCompleted];
   });
 
   return NextResponse.json({
     progress,
-    xp: updated?.xp ?? 0,
-    level: updated?.level ?? 1,
+    xp: updated.xp,
+    level: updated.level,
+    xpGained: isNewCompletion ? lesson.xpReward : 0,
   });
 }

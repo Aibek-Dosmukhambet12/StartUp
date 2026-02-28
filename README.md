@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Study Task — платформа онлайн-образования с геймификацией
 
-## Getting Started
+Учебная платформа с опытом (XP), уровнями и достижениями.
 
-First, run the development server:
+## Возможности
+
+- **Регистрация и вход** — JWT в httpOnly cookie
+- **Курсы и уроки** — каталог, страница курса, страница урока
+- **Геймификация**: XP за уроки, уровень (каждые 100 XP), достижения (значки)
+- **Профиль** — уровень, прогресс до следующего уровня, полученные значки, недавно пройденные уроки
+
+## Стек
+
+- Next.js 14 (App Router), TypeScript, Tailwind CSS
+- Prisma, SQLite
+- bcryptjs, jose (JWT)
+
+## Запуск
 
 ```bash
+# Установка зависимостей
+npm install
+
+# Создание БД и таблиц
+npm run db:push
+
+# Заполнение тестовыми курсами и пользователем
+npm run db:seed
+
+# Запуск в режиме разработки
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Откройте [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Тестовый аккаунт:** `student@edu.ru` / `password123`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Скрипты
 
-## Learn More
+- `npm run dev` — сервер разработки
+- `npm run build` — сборка (Prisma generate + Next build)
+- `npm run db:push` — применить схему Prisma к БД
+- `npm run db:seed` — заполнить БД тестовыми данными
 
-To learn more about Next.js, take a look at the following resources:
+## Структура БД
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **User** — email, пароль (hash), имя, XP, уровень
+- **Course** — название, описание, категория, сложность, награда XP
+- **Lesson** — курс, название, контент, порядок, XP за урок
+- **LessonProgress** — пользователь + урок, флаг «пройдено»
+- **Badge** — название, описание, иконка, порог XP
+- **UserBadge** — выданные пользователю значки
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Значки выдаются автоматически при достижении порога XP (10, 100, 500).

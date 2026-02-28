@@ -20,15 +20,15 @@ export async function POST(req: Request) {
     }
     const token = await createToken(user.id);
     await setSession(token);
-    const { password: _, ...safe } = user;
     return NextResponse.json({
       user: {
-        id: safe.id,
-        email: safe.email,
-        name: safe.name,
-        avatar: safe.avatar,
-        xp: safe.xp,
-        level: safe.level,
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        avatar: user.avatar,
+        role: user.role,
+        xp: user.xp,
+        level: user.level,
       },
     });
   } catch (e) {
