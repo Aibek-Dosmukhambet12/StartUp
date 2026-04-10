@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  avatar    String?
+  role      String   @default("student") // student | teacher
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  demoPaymentConfirmed Boolean @default(false) // демо-оплата пройдена — открыты тесты и прогресс
+  createdAt DateTime @default(now())
+  progress  LessonProgress[]
+  badges    UserBadge[]
+  mockCard  MockCard?
+}
+
+// Демо-привязка карты (без реальных платежей)
+model MockCard {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  brand     String   // Visa, Mir, Mastercard
+  last4     String
+  holder    String?
+  createdAt DateTime @default(now())
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  image       String?
+  category    String
+  grade       Int?     // 1-11, null = для всех классов
+  difficulty  String   // beginner, intermediate, advanced
+  xpReward    Int      @default(100)
+  lessons     Lesson[]
+  createdAt   DateTime @default(now())
+}
+
+model Lesson {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title     String
+  content   String
+  order     Int
+  xpReward  Int      @default(10)
+  videoUrl  String?  // YouTube URL or video ID
+  progress  LessonProgress[]
+  quiz      QuizQuestion[]
+}
+
+model QuizQuestion {
+  id           String   @id @default(cuid())
+  lessonId     String
+  lesson       Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questionText String
+  options      String   // JSON array of strings ["A", "B", "C", "D"]
+  correctIndex Int      // 0-based index of correct option
+}
+
+model LessonProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completed Boolean  @default(false)
+  completedAt DateTime?
+  @@unique([userId, lessonId])
+}
+
+model Badge {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  icon        String   // emoji or icon name
+  xpRequired  Int
+  users       UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeId   String
+  badge     Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  earnedAt  DateTime @default(now())
+  @@unique([userId, badgeId])
+}
